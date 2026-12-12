@@ -3,6 +3,7 @@
 - **Language**: TypeScript
 - **Package Manager**: pnpm
 - **Add-ons**: tailwindcss, sveltekit-adapter, mcp
+- **Commits and PR titles**: [Conventional Commits](https://www.conventionalcommits.org/) (`type[(scope)]: summary`, e.g. `fix: parse release dates`, `docs(agents): refresh skill config`)
 
 ---
 
