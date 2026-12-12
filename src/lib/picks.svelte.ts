@@ -1,4 +1,6 @@
 import { PersistedState } from 'runed';
+import { movies } from './movies.ts';
+import { pickIdsSerializer } from './storage.ts';
 
 export type Pick = {
 	imdbId: string;
@@ -8,7 +10,9 @@ export type Pick = {
 // The shared, persisted ranked list of picked movies. Position is the array index.
 // Import the `picks` singleton directly wherever needed instead of threading props.
 class PickList {
-	#ids = new PersistedState<string[]>('movie-list:picks', []);
+	#ids = new PersistedState<string[]>('movie-list:picks', [], {
+		serializer: pickIdsSerializer(new Set(movies.map((m) => m.imdbId))),
+	});
 
 	// Ordered picks with their 1-based ranking position.
 	readonly items: Pick[] = $derived(

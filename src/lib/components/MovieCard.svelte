@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Movie } from '#lib/movies.js';
 	import { unsullied } from '#lib/settings.svelte.js';
+	import { countWeekends, formatReleaseDate } from '#lib/dates.js';
 	import MovieLinks from './MovieLinks.svelte';
 
 	type Props = {
@@ -23,34 +24,8 @@
 		endDate,
 	}: Props = $props();
 
-	function formatDate(dateStr: string): string {
-		// Parse as local midnight so the displayed day doesn't shift backward in
-		// timezones west of UTC (a bare 'YYYY-MM-DD' string parses as UTC).
-		const date = new Date(dateStr + 'T00:00:00');
-		return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-	}
-
-	function getWeekendsInRange(startDateStr: string, endDateStr: string): number {
-		const start = new Date(startDateStr + 'T00:00:00');
-		const end = new Date(endDateStr + 'T23:59:59');
-
-		let count = 0;
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const current = new Date(start);
-
-		while (current <= end) {
-			if (current.getDay() === 6) {
-				// Saturday = start of a box office weekend
-				count++;
-			}
-			current.setDate(current.getDate() + 1);
-		}
-
-		return count;
-	}
-
 	const weekendsInSeason = $derived(
-		endDate ? getWeekendsInRange(movie.releaseDate, endDate) : null,
+		endDate ? countWeekends(movie.releaseDate, endDate) : null,
 	);
 
 	const posterUrl = $derived(
@@ -90,7 +65,7 @@
 	<div class="min-w-0 flex-1">
 		<div class="truncate font-medium text-slate-900">{movie.name}</div>
 		<div class="flex items-center gap-2 text-sm text-slate-500">
-			<span>{formatDate(movie.releaseDate)}</span>
+			<span>{formatReleaseDate(movie.releaseDate)}</span>
 			{#if weekendsInSeason !== null}
 				<span
 					class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium leading-none {weekendsInSeason <=

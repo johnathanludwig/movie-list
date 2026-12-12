@@ -279,3 +279,62 @@ test.describe('external links', () => {
 		).toBeVisible();
 	});
 });
+
+test.describe('release dates and weekends', () => {
+	// West of UTC is where a bare 'YYYY-MM-DD' used to render as the previous day.
+	test.use({ timezoneId: 'America/Los_Angeles' });
+
+	test('shows the catalog release day and weekend count without timezone drift', async ({
+		page
+	}) => {
+		const toyStory = page.getByRole('button', { name: /Toy Story 5/ });
+		await expect(toyStory).toContainText('Jun 19');
+		await expect(toyStory).toContainText(/12\s+weekends/);
+
+		// Last release of the season: a single, flagged weekend.
+		const spaWeekend = page.getByRole('button', { name: /Spa Weekend/ });
+		await expect(spaWeekend).toContainText('Sep 4');
+		await expect(spaWeekend).toContainText(/\b1\s+weekend\b/);
+	});
+});
+
+test.describe('keyboard', () => {
+	test('Enter on a focused available movie picks it', async ({ page }) => {
+		await page.getByRole('button', { name: /^Supergirl/ }).focus();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('button', { name: 'Remove Supergirl' })).toBeVisible();
+	});
+});
+
+test.describe('stored state resilience', () => {
+	test('ignores picks for movies no longer in the catalog', async ({ page }) => {
+		await page.evaluate(
+			(k) => localStorage.setItem(k, JSON.stringify(['tt0000001', 'tt29355505'])),
+			PICKS_KEY
+		);
+		await page.reload();
+
+		await expect(page.getByRole('button', { name: 'Remove Toy Story 5' })).toBeVisible();
+		await expect(removeButtons(page)).toHaveCount(1);
+		// The stale ID doesn't count toward the quota either.
+		await expect(page.getByText('1/13 picked')).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Available Movies (34)' })).toBeVisible();
+	});
+
+	test('still loads when stored picks are corrupt', async ({ page }) => {
+		await page.evaluate(
+			([picksKey, unsulliedKey]) => {
+				localStorage.setItem(picksKey, '{not json');
+				localStorage.setItem(unsulliedKey, '"maybe"');
+			},
+			[PICKS_KEY, UNSULLIED_KEY]
+		);
+		await page.reload();
+
+		await expect(page.getByRole('heading', { name: 'Available Movies (35)' })).toBeVisible();
+		await expect(page.getByText('0/13 picked')).toBeVisible();
+		await expect(page.getByRole('checkbox', { name: 'Unsullied' })).toBeChecked();
+		await page.getByRole('button', { name: 'Moana' }).click();
+		await expect(page.getByRole('button', { name: 'Remove Moana' })).toBeVisible();
+	});
+});
