@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endDate, movies, moviesByImdbId, year } from './movies.ts';
+import { endDate, movies, moviesByImdbId, startDate, year } from './movies.ts';
 
 // Validates the hand-maintained catalog so a typo in movies.ts fails the build
 // instead of silently breaking a card, a link, or the weekend count.
@@ -36,10 +36,14 @@ describe('movie catalog', () => {
 
 		expect(isRealDate(movie.releaseDate), movie.releaseDate).toBe(true);
 		expect(movie.releaseDate.startsWith(`${year}-`)).toBe(true);
+		expect(movie.releaseDate >= startDate).toBe(true);
 		expect(movie.releaseDate <= endDate).toBe(true);
 	});
 
-	it('has a real end date in the wager year', () => {
+	it('has a valid release window in the wager year', () => {
+		expect(isRealDate(startDate)).toBe(true);
+		expect(startDate.startsWith(`${year}-`)).toBe(true);
+		expect(startDate <= endDate).toBe(true);
 		expect(isRealDate(endDate)).toBe(true);
 		expect(endDate.startsWith(`${year}-`)).toBe(true);
 	});

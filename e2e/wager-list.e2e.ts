@@ -104,15 +104,15 @@ test.beforeEach(async ({ page }) => {
 
 test.describe('initial state', () => {
 	test('renders the header, both columns, and a clean slate', async ({ page }) => {
-		await expect(page).toHaveTitle('My List - Summer Movie Wager 2026');
-		await expect(page.getByRole('heading', { level: 1, name: 'My List for Summer 2026' })).toBeVisible();
+		await expect(page).toHaveTitle('My List - Summer Movie Wager 2027');
+		await expect(page.getByRole('heading', { level: 1, name: 'My List for Summer 2027' })).toBeVisible();
 		await expect(page.getByText('0/13 picked')).toBeVisible();
 
-		// All 35 movies start available, none picked.
-		await expect(page.getByRole('heading', { name: 'Available Movies (35)' })).toBeVisible();
+		// All 34 movies start available, none picked.
+		await expect(page.getByRole('heading', { name: 'Available Movies (34)' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: /Your Picks \(0\/13\)/ })).toBeVisible();
 		await expect(page.getByText('Need 13 more')).toBeVisible();
-		await expect(availableCards(page)).toHaveCount(35);
+		await expect(availableCards(page)).toHaveCount(34);
 
 		// Reset is a no-op with nothing picked.
 		await expect(page.getByRole('button', { name: 'Reset list' })).toBeDisabled();
@@ -124,35 +124,35 @@ test.describe('initial state', () => {
 
 test.describe('picking and removing', () => {
 	test('clicking an available movie adds it to picks', async ({ page }) => {
-		await page.getByRole('button', { name: 'Toy Story 5' }).click();
+		await page.getByRole('button', { name: 'Spider-Man: Beyond the Spider-Verse' }).click();
 
 		await expect(page.getByText('1/13 picked')).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Available Movies (34)' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Available Movies (33)' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: /Your Picks \(1\/13\)/ })).toBeVisible();
 		await expect(page.getByText('Need 12 more')).toBeVisible();
 
 		// It moved out of the available column and now has a remove control.
-		await expect(page.getByRole('button', { name: 'Remove Toy Story 5' })).toBeVisible();
-		await expect(availableCards(page)).toHaveCount(34);
+		await expect(page.getByRole('button', { name: 'Remove Spider-Man: Beyond the Spider-Verse' })).toBeVisible();
+		await expect(availableCards(page)).toHaveCount(33);
 	});
 
 	test('the remove button puts a movie back in the available list', async ({ page }) => {
-		await page.getByRole('button', { name: 'Moana' }).click();
-		await expect(page.getByRole('button', { name: 'Remove Moana' })).toBeVisible();
+		await page.getByRole('button', { name: 'Shrek 5' }).click();
+		await expect(page.getByRole('button', { name: 'Remove Shrek 5' })).toBeVisible();
 
-		await page.getByRole('button', { name: 'Remove Moana' }).click();
+		await page.getByRole('button', { name: 'Remove Shrek 5' }).click();
 
 		await expect(page.getByText('0/13 picked')).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Available Movies (35)' })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Remove Moana' })).toHaveCount(0);
-		await expect(page.getByRole('button', { name: 'Moana' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Available Movies (34)' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Remove Shrek 5' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Shrek 5' })).toBeVisible();
 	});
 });
 
 test.describe('reset', () => {
 	test('requires a second click to confirm before clearing', async ({ page }) => {
-		await page.getByRole('button', { name: 'Supergirl' }).click();
-		await page.getByRole('button', { name: 'Tuner' }).click();
+		await page.getByRole('button', { name: 'Man of Tomorrow' }).click();
+		await page.getByRole('button', { name: 'Bad Fairies' }).click();
 		await expect(removeButtons(page)).toHaveCount(2);
 
 		// First click only arms the confirmation.
@@ -168,7 +168,7 @@ test.describe('reset', () => {
 	});
 
 	test('auto-cancels the confirmation after a few seconds', async ({ page }) => {
-		await page.getByRole('button', { name: 'Supergirl' }).click();
+		await page.getByRole('button', { name: 'Man of Tomorrow' }).click();
 		await page.getByRole('button', { name: 'Reset list' }).click();
 		await expect(page.getByRole('button', { name: 'Click again to confirm' })).toBeVisible();
 
@@ -180,8 +180,8 @@ test.describe('reset', () => {
 
 test.describe('unsullied (spoiler-free) mode', () => {
 	test('blurs posters when on and reveals them when off', async ({ page }) => {
-		await page.getByRole('button', { name: 'Toy Story 5' }).click();
-		const poster = page.locator('img[alt="Toy Story 5"]').first();
+		await page.getByRole('button', { name: 'Spider-Man: Beyond the Spider-Verse' }).click();
+		const poster = page.locator('img[alt="Spider-Man: Beyond the Spider-Verse"]').first();
 
 		// On by default -> blurred.
 		await expect(poster).toHaveClass(/blur-md/);
@@ -216,39 +216,39 @@ test.describe('ranking and dark horses', () => {
 
 test.describe('drag and drop', () => {
 	test('reordering within picks via native drag updates the rank order', async ({ page }) => {
-		await page.getByRole('button', { name: 'Supergirl' }).click();
-		await page.getByRole('button', { name: 'Moana' }).click();
-		await page.getByRole('button', { name: 'Tuner' }).click();
-		expect(await picksOrder(page)).toEqual(['Supergirl', 'Moana', 'Tuner']);
+		await page.getByRole('button', { name: 'Man of Tomorrow' }).click();
+		await page.getByRole('button', { name: 'Shrek 5' }).click();
+		await page.getByRole('button', { name: 'Bad Fairies' }).click();
+		expect(await picksOrder(page)).toEqual(['Man of Tomorrow', 'Shrek 5', 'Bad Fairies']);
 
 		// Drag the last pick above the first.
-		await dragMovie(page, 'Tuner', { onMovie: 'Supergirl', edge: 'top' });
+		await dragMovie(page, 'Bad Fairies', { onMovie: 'Man of Tomorrow', edge: 'top' });
 
-		await expect.poll(() => picksOrder(page)).toEqual(['Tuner', 'Supergirl', 'Moana']);
+		await expect.poll(() => picksOrder(page)).toEqual(['Bad Fairies', 'Man of Tomorrow', 'Shrek 5']);
 	});
 
 	test('dragging an available movie onto the picks column adds it', async ({ page }) => {
-		await dragMovie(page, 'Toy Story 5', { onColumn: 'Your Picks' });
+		await dragMovie(page, 'Spider-Man: Beyond the Spider-Verse', { onColumn: 'Your Picks' });
 
-		await expect(page.getByRole('button', { name: 'Remove Toy Story 5' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Remove Spider-Man: Beyond the Spider-Verse' })).toBeVisible();
 		await expect(page.getByText('1/13 picked')).toBeVisible();
 	});
 
 	test('dragging a pick onto the available column removes it', async ({ page }) => {
-		await page.getByRole('button', { name: 'Moana' }).click();
-		await expect(page.getByRole('button', { name: 'Remove Moana' })).toBeVisible();
+		await page.getByRole('button', { name: 'Shrek 5' }).click();
+		await expect(page.getByRole('button', { name: 'Remove Shrek 5' })).toBeVisible();
 
-		await dragMovie(page, 'Moana', { onColumn: 'Available Movies' });
+		await dragMovie(page, 'Shrek 5', { onColumn: 'Available Movies' });
 
-		await expect(page.getByRole('button', { name: 'Remove Moana' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Remove Shrek 5' })).toHaveCount(0);
 		await expect(page.getByText('0/13 picked')).toBeVisible();
 	});
 });
 
 test.describe('persistence', () => {
 	test('picks and the unsullied setting survive a reload', async ({ page }) => {
-		await page.getByRole('button', { name: 'Supergirl' }).click();
-		await page.getByRole('button', { name: 'Tuner' }).click();
+		await page.getByRole('button', { name: 'Man of Tomorrow' }).click();
+		await page.getByRole('button', { name: 'Bad Fairies' }).click();
 		await page.getByRole('checkbox', { name: 'Unsullied' }).uncheck();
 
 		// Sanity-check what got written to localStorage.
@@ -269,13 +269,13 @@ test.describe('persistence', () => {
 
 test.describe('external links', () => {
 	test('each card links out to IMDb, TMDB, and Box Office Mojo', async ({ page }) => {
-		// Toy Story 5 has all three IDs in the catalog.
-		const imdb = page.locator('a[href="https://www.imdb.com/title/tt29355505/"]');
+		// Spider-Man: Beyond the Spider-Verse has all three IDs in the catalog.
+		const imdb = page.locator('a[href="https://www.imdb.com/title/tt16360004/"]');
 		await expect(imdb.first()).toBeVisible();
 		await expect(imdb.first()).toHaveAttribute('target', '_blank');
-		await expect(page.locator('a[href="https://www.themoviedb.org/movie/1084244"]').first()).toBeVisible();
+		await expect(page.locator('a[href="https://www.themoviedb.org/movie/911916"]').first()).toBeVisible();
 		await expect(
-			page.locator('a[href="https://www.boxofficemojo.com/release/rl3344859137/"]').first()
+			page.locator('a[href="https://www.boxofficemojo.com/release/rl1597801217/"]').first()
 		).toBeVisible();
 	});
 });
@@ -287,38 +287,38 @@ test.describe('release dates and weekends', () => {
 	test('shows the catalog release day and weekend count without timezone drift', async ({
 		page
 	}) => {
-		const toyStory = page.getByRole('button', { name: /Toy Story 5/ });
-		await expect(toyStory).toContainText('Jun 19');
-		await expect(toyStory).toContainText(/12\s+weekends/);
+		const spiderMan = page.getByRole('button', { name: /Spider-Man: Beyond the Spider-Verse/ });
+		await expect(spiderMan).toContainText('Jun 18');
+		await expect(spiderMan).toContainText(/12\s+weekends/);
 
 		// Last release of the season: a single, flagged weekend.
-		const spaWeekend = page.getByRole('button', { name: /Spa Weekend/ });
-		await expect(spaWeekend).toContainText('Sep 4');
-		await expect(spaWeekend).toContainText(/\b1\s+weekend\b/);
+		const simpsons = page.getByRole('button', { name: /The Simpsons vs/ });
+		await expect(simpsons).toContainText('Sep 3');
+		await expect(simpsons).toContainText(/\b1\s+weekend\b/);
 	});
 });
 
 test.describe('keyboard', () => {
 	test('Enter on a focused available movie picks it', async ({ page }) => {
-		await page.getByRole('button', { name: /^Supergirl/ }).focus();
+		await page.getByRole('button', { name: /^Man of Tomorrow/ }).focus();
 		await page.keyboard.press('Enter');
-		await expect(page.getByRole('button', { name: 'Remove Supergirl' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Remove Man of Tomorrow' })).toBeVisible();
 	});
 });
 
 test.describe('stored state resilience', () => {
 	test('ignores picks for movies no longer in the catalog', async ({ page }) => {
 		await page.evaluate(
-			(k) => localStorage.setItem(k, JSON.stringify(['tt0000001', 'tt29355505'])),
+			(k) => localStorage.setItem(k, JSON.stringify(['tt0000001', 'tt16360004'])),
 			PICKS_KEY
 		);
 		await page.reload();
 
-		await expect(page.getByRole('button', { name: 'Remove Toy Story 5' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Remove Spider-Man: Beyond the Spider-Verse' })).toBeVisible();
 		await expect(removeButtons(page)).toHaveCount(1);
 		// The stale ID doesn't count toward the quota either.
 		await expect(page.getByText('1/13 picked')).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Available Movies (34)' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Available Movies (33)' })).toBeVisible();
 	});
 
 	test('still loads when stored picks are corrupt', async ({ page }) => {
@@ -331,11 +331,11 @@ test.describe('stored state resilience', () => {
 		);
 		await page.reload();
 
-		await expect(page.getByRole('heading', { name: 'Available Movies (35)' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Available Movies (34)' })).toBeVisible();
 		await expect(page.getByText('0/13 picked')).toBeVisible();
 		await expect(page.getByRole('checkbox', { name: 'Unsullied' })).toBeChecked();
-		await page.getByRole('button', { name: 'Moana' }).click();
-		await expect(page.getByRole('button', { name: 'Remove Moana' })).toBeVisible();
+		await page.getByRole('button', { name: 'Shrek 5' }).click();
+		await expect(page.getByRole('button', { name: 'Remove Shrek 5' })).toBeVisible();
 	});
 });
 
