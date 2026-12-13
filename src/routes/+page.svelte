@@ -28,17 +28,17 @@
 	<title>My List - Summer Movie Wager {year}</title>
 </svelte:head>
 
-<div class="mx-auto max-w-6xl px-4 py-6">
-	<header class="mb-6 flex items-start justify-between gap-4">
+<div class="mx-auto flex h-dvh min-h-[460px] max-w-6xl flex-col px-2 py-2 sm:px-4 sm:py-4">
+	<header class="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
 		<div>
-			<h1 class="text-2xl font-bold text-slate-900">
+			<h1 class="text-xl sm:text-2xl font-bold text-slate-900">
 				My List for Summer {year}
 			</h1>
 			<p class="mt-1 text-sm text-slate-500">
-				Pick movies and drag to rank them &bull; {picks.count}/13 picked
+				Tap to pick or drag by the dots &bull; {picks.count}/13 picked
 			</p>
 		</div>
-		<div class="flex shrink-0 items-center gap-4">
+		<div class="flex w-full items-center justify-between gap-2 sm:w-auto sm:gap-4">
 			<label class="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
 				<input
 					type="checkbox"
@@ -60,11 +60,11 @@
 		</div>
 	</header>
 
-	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2" style="height: calc(100vh - 160px);">
-		<div class="flex flex-col rounded-lg bg-slate-100 p-4">
+	<div class="grid min-h-0 flex-1 grid-cols-1 grid-rows-[2fr_3fr] gap-2 md:grid-cols-2 md:grid-rows-1 md:gap-6">
+		<div class="min-h-0 min-w-0 rounded-lg bg-slate-100 p-2 lg:p-4">
 			<AvailableMovies />
 		</div>
-		<div class="flex flex-col rounded-lg bg-slate-100 p-4">
+		<div class="min-h-0 min-w-0 rounded-lg bg-slate-100 p-2 lg:p-4">
 			<PicksList />
 		</div>
 	</div>

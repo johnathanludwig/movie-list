@@ -35,7 +35,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
-	class="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2 transition-colors {disabled
+	class="flex items-center gap-1 sm:gap-3 rounded-lg border border-slate-200 bg-white p-2 transition-colors {disabled
 		? 'cursor-not-allowed opacity-50'
 		: onclick
 			? 'cursor-pointer hover:border-indigo-600 hover:bg-indigo-50'
@@ -52,6 +52,7 @@
 	{#if posterUrl}
 		<div class="h-14 w-10 overflow-hidden rounded">
 			<img
+				draggable="false"
 				src={posterUrl}
 				alt={movie.name}
 				class="h-full w-full object-cover transition {unsullied.current ? 'blur-md' : ''}"
@@ -64,7 +65,7 @@
 	{/if}
 	<div class="min-w-0 flex-1">
 		<div class="truncate font-medium text-slate-900">{movie.name}</div>
-		<div class="flex items-center gap-2 text-sm text-slate-500">
+		<div class="flex flex-wrap items-center gap-1 text-sm text-slate-500">
 			<span>{formatReleaseDate(movie.releaseDate)}</span>
 			{#if weekendsInSeason !== null}
 				<span
@@ -87,7 +88,7 @@
 	{#if showRemove && onremove}
 		<button
 			type="button"
-			class="flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+			class="flex h-11 w-10 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
 			onclick={(e) => {
 				e.stopPropagation();
 				onremove?.();
