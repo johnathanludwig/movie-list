@@ -342,16 +342,20 @@ test.describe('stored state resilience', () => {
 test.describe('mobile drag handles', () => {
 	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-	test('touch adds, ranks, cancels and returns a pick without scrolling the page', async ({ page }) => {
+	async function touchInput(page: Page) {
 		const session = await page.context().newCDPSession(page);
-		const available = page.locator('[data-list="available"] [data-movie]');
-		const picks = page.locator('[data-list="picks"] [data-movie]');
-		const touch = async (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', y?: number) => {
+		return async (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', y?: number) => {
 			await session.send('Input.dispatchTouchEvent', {
 				type,
 				touchPoints: y === undefined ? [] : [{ x: 36, y }]
 			});
 		};
+	}
+
+	test('touch adds, ranks, cancels and returns a pick without scrolling the page', async ({ page }) => {
+		const touch = await touchInput(page);
+		const available = page.locator('[data-list="available"] [data-movie]');
+		const picks = page.locator('[data-list="picks"] [data-movie]');
 		const first = (await available.first().boundingBox())!;
 		const list = (await page.locator('[data-list="picks"] [data-scroll]').boundingBox())!;
 		expect(list.y + list.height).toBeLessThanOrEqual(844);
@@ -389,11 +393,11 @@ test.describe('mobile drag handles', () => {
 		const order = await picksOrder(page);
 		const list = page.locator('[data-list="picks"] [data-scroll]');
 		const box = (await list.boundingBox())!;
-		await page.mouse.move(box.x + 20, box.y + 36);
-		await page.mouse.down();
-		await page.mouse.move(box.x + 20, box.y + box.height - 4, { steps: 6 });
+		const touch = await touchInput(page);
+		await touch('touchStart', box.y + 36);
+		await touch('touchMove', box.y + box.height - 4);
 		await expect(list.locator('[data-drop="after"]')).toBeInViewport();
-		await page.mouse.up();
+		await touch('touchEnd');
 		await expect.poll(() => picksOrder(page)).toEqual([...order.slice(1), order[0]]);
 	});
 });
