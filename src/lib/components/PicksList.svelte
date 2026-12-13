@@ -16,6 +16,7 @@
 	import { flip } from 'svelte/animate';
 	import { moviesByImdbId, endDate } from '#lib/movies.js';
 	import { picks } from '#lib/picks.svelte.js';
+	import DragHandle from './DragHandle.svelte';
 	import MovieCard from './MovieCard.svelte';
 	import DropIndicator from './DropIndicator.svelte';
 	import { getMovieDragData, isMovieDragData } from './drag-data';
@@ -194,12 +195,13 @@
 </script>
 
 <div
+	data-list="picks"
 	class="flex h-full flex-col rounded-lg transition-colors {isContainerDropTarget
 		? 'bg-green-50 ring-2 ring-green-500'
 		: ''}"
 	{@attach makeContainerDropTarget()}
 >
-	<h2 class="mb-3 text-lg font-semibold text-slate-900">
+	<h2 class="mb-2 text-base lg:text-lg font-semibold text-slate-900">
 		Your Picks ({picks.count}/{requiredCount})
 		{#if isContainerDropTarget}
 			<span class="text-sm font-normal text-green-600">Drop to add</span>
@@ -207,41 +209,35 @@
 			<span class="text-sm font-normal text-amber-600">Need {neededCount} more</span>
 		{/if}
 	</h2>
-	<div class="flex-1 space-y-2 pr-2">
+	<div data-scroll class="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain py-1 pr-1">
 		{#if picks.items.length === 0}
 			<p class="py-8 text-center text-slate-400">
 				{#if isContainerDropTarget}
 					Drop here to add to your list
 				{:else}
-					Drag movies from the left to start building your list
+					Tap a movie or drag it here to start your list
 				{/if}
 			</p>
 		{:else}
 			{#each picks.items as pick, index (pick.imdbId)}
 				{@const movie = moviesByImdbId[pick.imdbId]}
-				{@const isDarkHorse = index >= 10}
 				{@const state = getDragState(pick.imdbId)}
 				{@const isDragging = state.type === 'dragging'}
 				{@const isOver = state.type === 'over'}
 
 				<div
-					class="relative flex items-center gap-2 {isDragging ? 'opacity-40' : ''}"
+					class="relative flex items-center {isDragging ? 'opacity-40' : ''}"
+					data-movie={pick.imdbId}
 					style={disabled ? '' : 'cursor: grab;'}
 					{@attach makeDraggable(pick.imdbId)}
 					animate:flip={{ duration: 300 }}
 				>
-					<span
-						class="w-6 text-center text-sm font-medium {isDarkHorse
-							? 'text-amber-500'
-							: 'text-slate-400'}"
-					>
-						{#if index < 10}
-							{index + 1}.
-						{:else if index < 13}
-							🐴
-						{/if}
-					</span>
-					<div class="flex-1">
+					{#if !disabled}
+						<DragHandle imdbId={pick.imdbId} source="picks" rank={index + 1} />
+					{:else}
+						<span class="w-11 text-center">{index < 10 ? index + 1 + '.' : index < 13 ? '🐴' : ''}</span>
+					{/if}
+					<div class="min-w-0 flex-1">
 						{#if movie}
 							<MovieCard
 								{movie}

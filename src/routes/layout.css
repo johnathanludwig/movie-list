@@ -1,1 +1,27 @@
 @import 'tailwindcss';
+
+[data-drop='before']::before,
+[data-drop='after']::after {
+	content: '';
+	position: absolute;
+	inset-inline: 0;
+	height: 3px;
+	border-radius: 2px;
+	background: var(--color-indigo-600);
+}
+
+[data-drop='before']::before {
+	top: -4px;
+}
+
+[data-drop='after']::after {
+	bottom: -4px;
+}
+
+[data-drop='empty'] {
+	@apply rounded-lg bg-indigo-50 outline-2 -outline-offset-2 outline-indigo-500;
+}
+
+[data-drop='remove'] {
+	@apply bg-red-50 ring-2 ring-red-500;
+}

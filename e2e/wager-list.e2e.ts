@@ -338,3 +338,62 @@ test.describe('stored state resilience', () => {
 		await expect(page.getByRole('button', { name: 'Remove Moana' })).toBeVisible();
 	});
 });
+
+test.describe('mobile drag handles', () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+	test('touch adds, ranks, cancels and returns a pick without scrolling the page', async ({ page }) => {
+		const session = await page.context().newCDPSession(page);
+		const available = page.locator('[data-list="available"] [data-movie]');
+		const picks = page.locator('[data-list="picks"] [data-movie]');
+		const touch = async (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', y?: number) => {
+			await session.send('Input.dispatchTouchEvent', {
+				type,
+				touchPoints: y === undefined ? [] : [{ x: 36, y }]
+			});
+		};
+		const first = (await available.first().boundingBox())!;
+		const list = (await page.locator('[data-list="picks"] [data-scroll]').boundingBox())!;
+		expect(list.y + list.height).toBeLessThanOrEqual(844);
+		const start = first.y + 32;
+		await touch('touchStart', start);
+		await touch('touchMove', start + 20);
+		await touch('touchMove', list.y);
+		await touch('touchMove', list.y + 60);
+		await expect(page.locator('[data-drop="empty"]')).toBeVisible();
+		await touch('touchEnd');
+		await expect(picks).toHaveCount(1);
+		await availableCards(page).first().tap();
+		await expect(picks).toHaveCount(2);
+		const order = await picksOrder(page);
+		const last = (await picks.last().boundingBox())!;
+		await touch('touchStart', last.y + 32);
+		await touch('touchMove', list.y + 12);
+		await touch('touchEnd');
+		await expect.poll(() => picksOrder(page)).toEqual(order.reverse());
+
+		await expect(picks.first()).toBeInViewport();
+		for (const end of ['touchCancel', 'touchEnd'] as const) {
+			await touch('touchStart', list.y + 40);
+			await touch('touchMove', start);
+			await expect(page.locator('[data-drop="remove"]')).toBeVisible();
+			await touch(end);
+			await expect(picks).toHaveCount(end === 'touchCancel' ? 2 : 1);
+		}
+		expect(await page.evaluate(() => window.scrollY)).toBe(0);
+	});
+
+	test('holding a handle at the lower edge scrolls to the last rank', async ({ page }) => {
+		for (let i = 0; i < 8; i++) await availableCards(page).first().tap();
+		await expect(removeButtons(page)).toHaveCount(8);
+		const order = await picksOrder(page);
+		const list = page.locator('[data-list="picks"] [data-scroll]');
+		const box = (await list.boundingBox())!;
+		await page.mouse.move(box.x + 20, box.y + 36);
+		await page.mouse.down();
+		await page.mouse.move(box.x + 20, box.y + box.height - 4, { steps: 6 });
+		await expect(list.locator('[data-drop="after"]')).toBeInViewport();
+		await page.mouse.up();
+		await expect.poll(() => picksOrder(page)).toEqual([...order.slice(1), order[0]]);
+	});
+});

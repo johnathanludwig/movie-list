@@ -9,6 +9,7 @@
 	import type { Attachment } from 'svelte/attachments';
 	import { movies, endDate } from '#lib/movies.js';
 	import { picks } from '#lib/picks.svelte.js';
+	import DragHandle from './DragHandle.svelte';
 	import MovieCard from './MovieCard.svelte';
 	import { getMovieDragData, isMovieDragData } from './drag-data';
 
@@ -106,35 +107,42 @@
 </script>
 
 <div
+	data-list="available"
 	class="flex h-full flex-col rounded-lg transition-colors {isDropTarget
 		? 'bg-red-50 ring-2 ring-red-500'
 		: ''}"
 	{@attach makeDropTarget()}
 >
-	<h2 class="mb-3 text-lg font-semibold text-slate-900">
+	<h2 class="mb-2 text-base lg:text-lg font-semibold text-slate-900">
 		Available Movies ({availableCount})
 		{#if isDropTarget}
 			<span class="text-sm font-normal text-red-600">Drop to remove from picks</span>
 		{/if}
 	</h2>
-	<div class="flex-1 space-y-2 overflow-y-auto pr-2">
+	<div data-scroll class="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain py-1 pr-1">
 		{#each sortedMovies as movie (movie.imdbId)}
 			{@const isPicked = picks.has(movie.imdbId)}
 			{@const state = getDragState(movie.imdbId)}
 			{@const isDragging = state.type === 'dragging'}
 			{#if !isPicked}
 				<div
-					class="transition-opacity {isDragging ? 'opacity-40' : ''}"
+					data-movie={movie.imdbId}
+					class="flex items-center transition-opacity {isDragging ? 'opacity-40' : ''}"
 					style={disabled ? '' : 'cursor: grab;'}
 					{@attach makeDraggable(movie.imdbId)}
 				>
-					<MovieCard
-						{movie}
-						onclick={() => picks.add(movie.imdbId)}
-						{disabled}
-						showLinks
-						{endDate}
-					/>
+					{#if !disabled}
+						<DragHandle imdbId={movie.imdbId} source="available" />
+					{/if}
+					<div class="min-w-0 flex-1">
+						<MovieCard
+							{movie}
+							onclick={() => picks.add(movie.imdbId)}
+							{disabled}
+							showLinks
+							{endDate}
+						/>
+					</div>
 				</div>
 			{/if}
 		{/each}
