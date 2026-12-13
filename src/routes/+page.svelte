@@ -22,50 +22,44 @@
 		confirmingReset = false;
 		picks.reset();
 	}
+
+	let panel = $state('Split');
 </script>
 
 <svelte:head>
 	<title>My List - Summer Movie Wager {year}</title>
 </svelte:head>
 
-<div class="mx-auto flex h-dvh min-h-[460px] max-w-6xl flex-col px-2 py-2 sm:px-4 sm:py-4">
-	<header class="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+<main class="mx-auto flex h-dvh min-h-[460px] max-w-6xl flex-col px-3 py-2 md:p-6">
+	<header class="flex flex-wrap items-center justify-between gap-2 border-b-4 border-double pb-2 md:pb-4">
 		<div>
-			<h1 class="text-xl sm:text-2xl font-bold text-slate-900">
-				My List for Summer {year}
-			</h1>
-			<p class="mt-1 text-sm text-slate-500">
-				Tap to pick or drag by the dots &bull; {picks.count}/13 picked
-			</p>
+			<p class="font-mono text-xs font-bold tracking-widest text-rust">SUMMER {year}</p>
+			<h1 class="text-3xl font-bold tracking-tight md:text-5xl">Summer Movie Wager</h1>
 		</div>
-		<div class="flex w-full items-center justify-between gap-2 sm:w-auto sm:gap-4">
-			<label class="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
-				<input
-					type="checkbox"
-					bind:checked={unsullied.current}
-					class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-				/>
-				Unsullied
+		<div class="flex w-full items-center justify-between gap-4 text-sm md:w-auto">
+			<label class="flex cursor-pointer items-center gap-2">
+				<input type="checkbox" bind:checked={unsullied.current} class="size-4 accent-rust" />
+				Blur posters
 			</label>
-			<button
-				type="button"
-				onclick={handleReset}
-				disabled={picks.count === 0}
-				class="rounded-md border px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 {confirmingReset
-					? 'border-red-600 bg-red-600 text-white hover:bg-red-700'
-					: 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}"
-			>
+			<button type="button" onclick={handleReset} disabled={picks.count === 0}
+				class="rounded border px-2 py-1 disabled:opacity-50 {confirmingReset ? 'bg-rust text-white' : ''}">
 				{confirmingReset ? 'Click again to confirm' : 'Reset list'}
 			</button>
 		</div>
 	</header>
-
-	<div class="grid min-h-0 flex-1 grid-cols-1 grid-rows-[2fr_3fr] gap-2 md:grid-cols-2 md:grid-rows-1 md:gap-6">
-		<div class="min-h-0 min-w-0 rounded-lg bg-slate-100 p-2 lg:p-4">
+	<div class="switch my-1 flex md:hidden">
+		{#each ['Browse', 'Split', 'My picks'] as name (name)}
+			<button class="flex-1" aria-pressed={panel === name} onclick={() => panel = name}>
+				{name}{name === 'My picks' ? ' (' + picks.count + ')' : ''}
+			</button>
+		{/each}
+	</div>
+	<div class="grid min-h-0 flex-1 gap-2 md:mt-4 md:grid-cols-[1.1fr_1fr] md:grid-rows-1 md:gap-8 {panel === 'Split' ? 'grid-rows-2' : 'grid-rows-1'}">
+		<div class="min-h-0 min-w-0 md:block" class:hidden={panel === 'My picks'}>
 			<AvailableMovies />
 		</div>
-		<div class="min-h-0 min-w-0 rounded-lg bg-slate-100 p-2 lg:p-4">
+		<div class="min-h-0 min-w-0 md:block" class:hidden={panel === 'Browse'}>
 			<PicksList />
 		</div>
 	</div>
-</div>
+</main>

@@ -8,6 +8,7 @@
 	import { SvelteMap } from 'svelte/reactivity';
 	import type { Attachment } from 'svelte/attachments';
 	import { movies, endDate } from '#lib/movies.js';
+	import { gridView } from '#lib/settings.svelte.js';
 	import { picks } from '#lib/picks.svelte.js';
 	import DragHandle from './DragHandle.svelte';
 	import MovieCard from './MovieCard.svelte';
@@ -42,7 +43,10 @@
 		),
 	);
 
-	const availableCount = $derived(movies.length - picks.count);
+	let query = $state('');
+	const visibleMovies = $derived(sortedMovies.filter(movie =>
+		!picks.has(movie.imdbId) && movie.name.toLowerCase().includes(query.trim().toLowerCase())
+	));
 
 	// Monitor for drops - when a pick is dropped here, remove it
 	onMount(() => {
@@ -113,41 +117,45 @@
 		: ''}"
 	{@attach makeDropTarget()}
 >
-	<h2 class="mb-2 text-base lg:text-lg font-semibold text-slate-900">
-		Available Movies ({availableCount})
+	<h2 class="section-title">
+		Available Movies ({visibleMovies.length})
 		{#if isDropTarget}
 			<span class="text-sm font-normal text-red-600">Drop to remove from picks</span>
 		{/if}
 	</h2>
-	<div data-scroll class="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain py-1 pr-1">
-		{#each sortedMovies as movie (movie.imdbId)}
-			{@const isPicked = picks.has(movie.imdbId)}
+	<div class="flex items-center gap-2 py-2">
+		<input type="search" bind:value={query} aria-label="Find a film" placeholder="Find a film…"
+			class="min-w-0 flex-1 rounded border border-rule bg-white/50 px-2 py-1" />
+		<div class="switch flex">
+			<button aria-pressed={!gridView.current} onclick={() => gridView.current = false}>☰ List</button>
+			<button aria-pressed={gridView.current} onclick={() => gridView.current = true}>▦ Grid</button>
+		</div>
+	</div>
+	<div data-scroll class="min-h-0 flex-1 overflow-y-auto overscroll-contain" class:gallery={gridView.current}>
+		{#each visibleMovies as movie (movie.imdbId)}
 			{@const state = getDragState(movie.imdbId)}
 			{@const isDragging = state.type === 'dragging'}
-			{#if !isPicked}
-				<div
-					data-movie={movie.imdbId}
-					class="flex items-center transition-opacity {isDragging ? 'opacity-40' : ''}"
-					style={disabled ? '' : 'cursor: grab;'}
-					{@attach makeDraggable(movie.imdbId)}
-				>
-					{#if !disabled}
-						<DragHandle imdbId={movie.imdbId} source="available" />
-					{/if}
-					<div class="min-w-0 flex-1">
-						<MovieCard
-							{movie}
-							onclick={() => picks.add(movie.imdbId)}
-							{disabled}
-							showLinks
-							{endDate}
-						/>
-					</div>
+			<div
+				data-movie={movie.imdbId}
+				class="relative flex items-center transition-opacity {isDragging ? 'opacity-40' : ''}"
+				style={disabled ? '' : 'cursor: grab;'}
+				{@attach makeDraggable(movie.imdbId)}
+			>
+				{#if !disabled}
+					<DragHandle imdbId={movie.imdbId} source="available" />
+				{/if}
+				<div class="min-w-0 flex-1">
+					<MovieCard
+						{movie}
+						onclick={() => picks.add(movie.imdbId)}
+						{disabled}
+						showLinks
+						{endDate}
+					/>
 				</div>
-			{/if}
+			</div>
+		{:else}
+			<p class="col-span-full py-6 text-center">{query ? 'No matching films' : 'All movies have been picked!'}</p>
 		{/each}
-		{#if availableCount === 0}
-			<p class="py-8 text-center text-slate-400">All movies have been picked!</p>
-		{/if}
 	</div>
 </div>

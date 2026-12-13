@@ -105,12 +105,12 @@ test.beforeEach(async ({ page }) => {
 test.describe('initial state', () => {
 	test('renders the header, both columns, and a clean slate', async ({ page }) => {
 		await expect(page).toHaveTitle('My List - Summer Movie Wager 2027');
-		await expect(page.getByRole('heading', { level: 1, name: 'My List for Summer 2027' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: 'Summer Movie Wager' })).toBeVisible();
 		await expect(page.getByText('0/13 picked')).toBeVisible();
 
 		// All 34 movies start available, none picked.
 		await expect(page.getByRole('heading', { name: 'Available Movies (34)' })).toBeVisible();
-		await expect(page.getByRole('heading', { name: /Your Picks \(0\/13\)/ })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Your Picks' })).toBeVisible();
 		await expect(page.getByText('Need 13 more')).toBeVisible();
 		await expect(availableCards(page)).toHaveCount(34);
 
@@ -118,7 +118,7 @@ test.describe('initial state', () => {
 		await expect(page.getByRole('button', { name: 'Reset list' })).toBeDisabled();
 
 		// Spoiler-free mode is on by default.
-		await expect(page.getByRole('checkbox', { name: 'Unsullied' })).toBeChecked();
+		await expect(page.getByRole('checkbox', { name: 'Blur posters' })).toBeChecked();
 	});
 });
 
@@ -128,7 +128,7 @@ test.describe('picking and removing', () => {
 
 		await expect(page.getByText('1/13 picked')).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Available Movies (33)' })).toBeVisible();
-		await expect(page.getByRole('heading', { name: /Your Picks \(1\/13\)/ })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Your Picks' })).toBeVisible();
 		await expect(page.getByText('Need 12 more')).toBeVisible();
 
 		// It moved out of the available column and now has a remove control.
@@ -186,10 +186,10 @@ test.describe('unsullied (spoiler-free) mode', () => {
 		// On by default -> blurred.
 		await expect(poster).toHaveClass(/blur-md/);
 
-		await page.getByRole('checkbox', { name: 'Unsullied' }).uncheck();
+		await page.getByRole('checkbox', { name: 'Blur posters' }).uncheck();
 		await expect(poster).not.toHaveClass(/blur-md/);
 
-		await page.getByRole('checkbox', { name: 'Unsullied' }).check();
+		await page.getByRole('checkbox', { name: 'Blur posters' }).check();
 		await expect(poster).toHaveClass(/blur-md/);
 	});
 });
@@ -202,7 +202,7 @@ test.describe('ranking and dark horses', () => {
 			await expect(removeButtons(page)).toHaveCount(i + 1);
 		}
 
-		await expect(page.getByRole('heading', { name: /Your Picks \(13\/13\)/ })).toBeVisible();
+		await expect(page.getByText('13/13 picked')).toBeVisible();
 		// Quota met: the "Need N more" nudge is gone.
 		await expect(page.getByText(/Need \d+ more/)).toHaveCount(0);
 
@@ -249,7 +249,7 @@ test.describe('persistence', () => {
 	test('picks and the unsullied setting survive a reload', async ({ page }) => {
 		await page.getByRole('button', { name: 'Man of Tomorrow' }).click();
 		await page.getByRole('button', { name: 'Bad Fairies' }).click();
-		await page.getByRole('checkbox', { name: 'Unsullied' }).uncheck();
+		await page.getByRole('checkbox', { name: 'Blur posters' }).uncheck();
 
 		// Sanity-check what got written to localStorage.
 		await expect
@@ -261,9 +261,9 @@ test.describe('persistence', () => {
 
 		await page.reload();
 
-		await expect(page.getByRole('heading', { name: /Your Picks \(2\/13\)/ })).toBeVisible();
+		await expect(page.getByText('2/13 picked')).toBeVisible();
 		await expect(removeButtons(page)).toHaveCount(2);
-		await expect(page.getByRole('checkbox', { name: 'Unsullied' })).not.toBeChecked();
+		await expect(page.getByRole('checkbox', { name: 'Blur posters' })).not.toBeChecked();
 	});
 });
 
@@ -333,7 +333,7 @@ test.describe('stored state resilience', () => {
 
 		await expect(page.getByRole('heading', { name: 'Available Movies (34)' })).toBeVisible();
 		await expect(page.getByText('0/13 picked')).toBeVisible();
-		await expect(page.getByRole('checkbox', { name: 'Unsullied' })).toBeChecked();
+		await expect(page.getByRole('checkbox', { name: 'Blur posters' })).toBeChecked();
 		await page.getByRole('button', { name: 'Shrek 5' }).click();
 		await expect(page.getByRole('button', { name: 'Remove Shrek 5' })).toBeVisible();
 	});
@@ -400,4 +400,24 @@ test.describe('mobile drag handles', () => {
 		await touch('touchEnd');
 		await expect.poll(() => picksOrder(page)).toEqual([...order.slice(1), order[0]]);
 	});
+});
+
+test('grid search and external badges keep the ranking and poster preference intact', async ({ page }) => {
+	await page.getByRole('button', { name: 'Shrek 5' }).click();
+	await page.getByRole('button', { name: /Grid/ }).click();
+	await page.getByRole('searchbox').fill('viqueens');
+	await expect(availableCards(page)).toHaveCount(1);
+	const mojo = page.locator('[data-list="available"]').getByRole('link', { name: 'Mojo' });
+	await expect(mojo).toHaveAttribute('href', 'https://www.boxofficemojo.com/title/tt38886307/');
+	await page.context().route('https://www.boxofficemojo.com/**', route => route.fulfill({ body: 'Mojo' }));
+	const popup = page.waitForEvent('popup');
+	await mojo.click();
+	await (await popup).close();
+	expect(await picksOrder(page)).toEqual(['Shrek 5']);
+	await availableCards(page).first().click();
+	await page.reload();
+	await expect(page.getByRole('button', { name: /Grid/ })).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('checkbox', { name: 'Blur posters' })).toBeChecked();
+	await page.getByRole('button', { name: /List/ }).click();
+	expect(await picksOrder(page)).toEqual(['Shrek 5', 'ViQueens']);
 });

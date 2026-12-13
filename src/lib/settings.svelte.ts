@@ -8,3 +8,7 @@ import { booleanSerializer } from './storage.ts';
 export const unsullied = new PersistedState<boolean>('movie-list:unsullied', true, {
 	serializer: booleanSerializer(true),
 });
+
+export const gridView = new PersistedState<boolean>('movie-list:grid', false, {
+	serializer: booleanSerializer(false),
+});

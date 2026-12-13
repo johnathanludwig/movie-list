@@ -45,6 +45,7 @@
 		dragStates.delete(imdbId);
 	}
 
+	const rankedCount = 10;
 	const neededCount = $derived(Math.max(0, requiredCount - picks.count));
 
 	// Monitor for drops at the list level
@@ -201,21 +202,29 @@
 		: ''}"
 	{@attach makeContainerDropTarget()}
 >
-	<h2 class="mb-2 text-base lg:text-lg font-semibold text-slate-900">
-		Your Picks ({picks.count}/{requiredCount})
+	<h2 class="section-title">
+		Your Picks
 		{#if isContainerDropTarget}
 			<span class="text-sm font-normal text-green-600">Drop to add</span>
 		{:else if neededCount > 0}
-			<span class="text-sm font-normal text-amber-600">Need {neededCount} more</span>
+			<span class="text-sm font-normal text-rust">Need {neededCount} more</span>
 		{/if}
 	</h2>
-	<div data-scroll class="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain py-1 pr-1">
+	<div class="flex min-h-10 items-center gap-3 text-xs md:min-h-[50px]">
+		<div class="flex flex-1 gap-1" aria-hidden="true">
+			{#each Array(requiredCount) as _, index (index)}
+				<span class="h-2 flex-1 rounded-xs {index < picks.count ? 'bg-rust' : 'bg-rule'}" class:ml-2={index === rankedCount}></span>
+			{/each}
+		</div>
+		<span aria-live="polite">{picks.count}/{requiredCount} picked</span>
+	</div>
+	<div data-scroll class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
 		{#if picks.items.length === 0}
-			<p class="py-8 text-center text-slate-400">
+			<p class="py-8 text-center text-stone-600">
 				{#if isContainerDropTarget}
 					Drop here to add to your list
 				{:else}
-					Tap a movie or drag it here to start your list
+					Pick 10 films and 3 dark horses. Tap a film or drag it here.
 				{/if}
 			</p>
 		{:else}
@@ -232,10 +241,13 @@
 					{@attach makeDraggable(pick.imdbId)}
 					animate:flip={{ duration: 300 }}
 				>
+					{#if index === rankedCount}
+						<span class="absolute top-0 left-0 w-full border-t-2 border-rust"><span class="sr-only">Dark horses</span></span>
+					{/if}
 					{#if !disabled}
 						<DragHandle imdbId={pick.imdbId} source="picks" rank={index + 1} />
 					{:else}
-						<span class="w-11 text-center">{index < 10 ? index + 1 + '.' : index < 13 ? '🐴' : ''}</span>
+						<span class="w-11 text-center">{index < rankedCount ? index + 1 + '.' : index < 13 ? '🐴' : ''}</span>
 					{/if}
 					<div class="min-w-0 flex-1">
 						{#if movie}
@@ -249,7 +261,7 @@
 							/>
 						{:else}
 							<div
-								class="rounded-lg border border-dashed border-slate-200 p-4 text-center text-slate-400"
+								class="rounded-lg border border-dashed border-slate-200 p-4 text-center text-stone-600"
 							>
 								Unknown movie
 							</div>
