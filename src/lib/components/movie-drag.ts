@@ -96,7 +96,7 @@ export function movieDrag(imdbId: string, source: MovieDragSource): Attachment<H
 				}
 				if (Math.hypot(x - clientX, y - clientY) < 5) return;
 				preview = document.createElement('div');
-				preview.className = 'pointer-events-none fixed z-50 max-w-[85vw] truncate rounded-lg bg-indigo-700 px-4 py-2 font-medium text-white shadow-lg';
+				preview.className = 'pointer-events-none fixed z-50 max-w-[85vw] truncate rounded-lg bg-rust px-4 py-2 font-medium text-white shadow-lg';
 				preview.textContent = moviesByImdbId[imdbId].name;
 				document.body.append(preview);
 				row.classList.add('opacity-40');

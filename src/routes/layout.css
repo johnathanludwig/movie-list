@@ -82,3 +82,21 @@ button:enabled { cursor: pointer; }
 .gallery .handle {
 	@apply absolute top-0 left-0 z-10 h-11 rounded-md bg-[#faf5e8]/90;
 }
+
+.mobile-views button {
+	@apply min-h-11 flex-1 border-b-2 border-rule text-sm font-semibold;
+}
+.mobile-views [aria-pressed='true'] {
+	@apply border-rust text-rust;
+}
+[data-list='available'] .handle { @apply max-md:hidden; }
+
+.badges a:focus-visible {
+	outline-offset: 2px;
+	box-shadow: 0 0 0 2px #faf5e8;
+}
+.film:has(.pick:focus-visible) {
+	outline: 2px solid var(--color-rust);
+	outline-offset: -2px;
+}
+.pick:focus-visible { outline: none; }

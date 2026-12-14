@@ -224,7 +224,8 @@
 				{#if isContainerDropTarget}
 					Drop here to add to your list
 				{:else}
-					Pick 10 films and 3 dark horses. Tap a film or drag it here.
+					<span class="md:hidden">Choose 10 films and 3 dark horses in Browse. Drag the dots here to reorder your picks.</span>
+					<span class="hidden md:inline">Pick 10 films and 3 dark horses. Tap a film or drag it here.</span>
 				{/if}
 			</p>
 		{:else}
@@ -235,6 +236,7 @@
 				{@const isOver = state.type === 'over'}
 
 				<div
+					class:pt-6={index === rankedCount}
 					class="relative flex items-center {isDragging ? 'opacity-40' : ''}"
 					data-movie={pick.imdbId}
 					style={disabled ? '' : 'cursor: grab;'}
@@ -242,7 +244,9 @@
 					animate:flip={{ duration: 300 }}
 				>
 					{#if index === rankedCount}
-						<span class="absolute top-0 left-0 w-full border-t-2 border-rust"><span class="sr-only">Dark horses</span></span>
+						<span class="absolute inset-x-0 top-0 border-t-2 border-rust pt-1 font-mono text-xs font-bold uppercase tracking-wider text-rust">
+							Dark horses
+						</span>
 					{/if}
 					{#if !disabled}
 						<DragHandle imdbId={pick.imdbId} source="picks" rank={index + 1} />

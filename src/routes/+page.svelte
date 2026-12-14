@@ -23,7 +23,7 @@
 		picks.reset();
 	}
 
-	let panel = $state('Split');
+	let showPicks = $state(false);
 </script>
 
 <svelte:head>
@@ -39,7 +39,7 @@
 		<div class="flex w-full items-center justify-between gap-4 text-sm md:w-auto">
 			<label class="flex cursor-pointer items-center gap-2">
 				<input type="checkbox" bind:checked={unsullied.current} class="size-4 accent-rust" />
-				Blur posters
+				Unsullied
 			</label>
 			<button type="button" onclick={handleReset} disabled={picks.count === 0}
 				class="rounded border px-2 py-1 disabled:opacity-50 {confirmingReset ? 'bg-rust text-white' : ''}">
@@ -47,18 +47,15 @@
 			</button>
 		</div>
 	</header>
-	<div class="switch my-1 flex md:hidden">
-		{#each ['Browse', 'Split', 'My picks'] as name (name)}
-			<button class="flex-1" aria-pressed={panel === name} onclick={() => panel = name}>
-				{name}{name === 'My picks' ? ' (' + picks.count + ')' : ''}
-			</button>
-		{/each}
+	<div class="mobile-views mb-2 flex md:hidden">
+		<button aria-pressed={!showPicks} onclick={() => showPicks = false}>Browse</button>
+		<button aria-pressed={showPicks} onclick={() => showPicks = true}>My picks ({picks.count})</button>
 	</div>
-	<div class="grid min-h-0 flex-1 gap-2 md:mt-4 md:grid-cols-[1.1fr_1fr] md:grid-rows-1 md:gap-8 {panel === 'Split' ? 'grid-rows-2' : 'grid-rows-1'}">
-		<div class="min-h-0 min-w-0 md:block" class:hidden={panel === 'My picks'}>
+	<div class="grid min-h-0 flex-1 grid-rows-1 md:mt-4 md:grid-cols-[1.1fr_1fr] md:gap-8">
+		<div class="min-h-0 min-w-0 md:block" class:hidden={showPicks}>
 			<AvailableMovies />
 		</div>
-		<div class="min-h-0 min-w-0 md:block" class:hidden={panel === 'Browse'}>
+		<div class="min-h-0 min-w-0 md:block" class:hidden={!showPicks}>
 			<PicksList />
 		</div>
 	</div>
