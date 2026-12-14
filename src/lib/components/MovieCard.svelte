@@ -28,81 +28,48 @@
 		endDate ? countWeekends(movie.releaseDate, endDate) : null,
 	);
 
+	let failedPoster = $state<string>();
 	const posterUrl = $derived(
-		movie.posterPath ? `https://image.tmdb.org/t/p/w92${movie.posterPath}` : null,
+		movie.posterPath ? `https://image.tmdb.org/t/p/w185${movie.posterPath}` : null,
 	);
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div
-	class="flex items-center gap-1 sm:gap-3 rounded-lg border border-slate-200 bg-white p-2 transition-colors {disabled
-		? 'cursor-not-allowed opacity-50'
-		: onclick
-			? 'cursor-pointer hover:border-indigo-600 hover:bg-indigo-50'
-			: ''}"
-	onclick={disabled ? undefined : onclick}
-	onkeydown={disabled || !onclick
-		? undefined
-		: (e) => {
-				if (e.key === 'Enter' || e.key === ' ') onclick?.();
-			}}
-	role={onclick ? 'button' : undefined}
-	tabindex={onclick && !disabled ? 0 : undefined}
->
-	{#if posterUrl}
-		<div class="h-14 w-10 overflow-hidden rounded">
-			<img
-				draggable="false"
-				src={posterUrl}
-				alt={movie.name}
-				class="h-full w-full object-cover transition {unsullied.current ? 'blur-md' : ''}"
-			/>
-		</div>
-	{:else}
-		<div class="flex h-14 w-10 items-center justify-center rounded bg-slate-100 text-slate-400">
-			<span class="text-xs">?</span>
-		</div>
-	{/if}
+<div class="film relative flex min-w-0 items-center gap-2 py-2">
+	<div class="cover relative grid w-10 shrink-0 place-items-center overflow-hidden rounded-sm"
+		style:background={['#823f32', '#31675d', '#574563', '#87502c', '#41536b'][movie.tmdbId % 5]}>
+		{#if posterUrl}
+			<img onerror={(event) => failedPoster = event.currentTarget.getAttribute('src') ?? undefined}
+				class:hidden={failedPoster === posterUrl} draggable="false" src={posterUrl} alt={movie.name}
+				class="absolute inset-0 size-full object-cover {unsullied.current ? 'blur-md opacity-40' : ''}" />
+		{/if}
+		{#if unsullied.current || !posterUrl || failedPoster === posterUrl}
+			<span aria-hidden="true" class="relative font-serif text-xl font-bold italic text-white">{movie.name[0]}</span>
+		{/if}
+	</div>
 	<div class="min-w-0 flex-1">
-		<div class="truncate font-medium text-slate-900">{movie.name}</div>
-		<div class="flex flex-wrap items-center gap-1 text-sm text-slate-500">
-			<span>{formatReleaseDate(movie.releaseDate)}</span>
-			{#if weekendsInSeason !== null}
-				<span
-					class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium leading-none {weekendsInSeason <=
-					2
-						? 'bg-red-100 text-red-700'
-						: 'bg-slate-100 text-slate-600'}"
-				>
-					{weekendsInSeason}
-					{weekendsInSeason === 1 ? 'weekend' : 'weekends'}
-				</span>
-			{/if}
-		</div>
+		{#snippet details()}
+			<span class="film-title block text-base leading-tight font-bold wrap-anywhere">{movie.name}</span>
+			<span class="block text-xs leading-5 text-stone-600">
+				{formatReleaseDate(movie.releaseDate)}
+				{#if weekendsInSeason !== null}
+					· <span class:text-rust={weekendsInSeason <= 2}>{weekendsInSeason} {weekendsInSeason === 1 ? 'weekend' : 'weekends'}</span>
+				{/if}
+			</span>
+		{/snippet}
+		{#if onclick}
+			<button type="button" {onclick} {disabled} class="pick block w-full text-left">
+				{@render details()}
+				<span class="add" aria-hidden="true">+</span>
+			</button>
+		{:else}
+			{@render details()}
+		{/if}
 		{#if showLinks}
-			<div class="mt-1">
-				<MovieLinks imdbId={movie.imdbId} tmdbId={movie.tmdbId} bomId={movie.bomId} />
-			</div>
+			<MovieLinks imdbId={movie.imdbId} tmdbId={movie.tmdbId} bomId={movie.bomId} />
 		{/if}
 	</div>
 	{#if showRemove && onremove}
-		<button
-			type="button"
-			class="flex h-11 w-10 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
-			onclick={(e) => {
-				e.stopPropagation();
-				onremove?.();
-			}}
-			aria-label="Remove {movie.name}"
-		>
-			<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-				<path
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					stroke-width="2"
-					d="M6 18L18 6M6 6l12 12"
-				/>
-			</svg>
-		</button>
+		<button type="button" class="h-11 w-9 shrink-0 text-xl hover:text-rust"
+			onclick={onremove} aria-label="Remove {movie.name}">×</button>
 	{/if}
 </div>

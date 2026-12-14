@@ -105,12 +105,12 @@ test.beforeEach(async ({ page }) => {
 test.describe('initial state', () => {
 	test('renders the header, both columns, and a clean slate', async ({ page }) => {
 		await expect(page).toHaveTitle('My List - Summer Movie Wager 2027');
-		await expect(page.getByRole('heading', { level: 1, name: 'My List for Summer 2027' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: 'Summer Movie Wager' })).toBeVisible();
 		await expect(page.getByText('0/13 picked')).toBeVisible();
 
 		// All 34 movies start available, none picked.
 		await expect(page.getByRole('heading', { name: 'Available Movies (34)' })).toBeVisible();
-		await expect(page.getByRole('heading', { name: /Your Picks \(0\/13\)/ })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Your Picks' })).toBeVisible();
 		await expect(page.getByText('Need 13 more')).toBeVisible();
 		await expect(availableCards(page)).toHaveCount(34);
 
@@ -128,7 +128,7 @@ test.describe('picking and removing', () => {
 
 		await expect(page.getByText('1/13 picked')).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Available Movies (33)' })).toBeVisible();
-		await expect(page.getByRole('heading', { name: /Your Picks \(1\/13\)/ })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Your Picks' })).toBeVisible();
 		await expect(page.getByText('Need 12 more')).toBeVisible();
 
 		// It moved out of the available column and now has a remove control.
@@ -202,7 +202,7 @@ test.describe('ranking and dark horses', () => {
 			await expect(removeButtons(page)).toHaveCount(i + 1);
 		}
 
-		await expect(page.getByRole('heading', { name: /Your Picks \(13\/13\)/ })).toBeVisible();
+		await expect(page.getByText('13/13 picked')).toBeVisible();
 		// Quota met: the "Need N more" nudge is gone.
 		await expect(page.getByText(/Need \d+ more/)).toHaveCount(0);
 
@@ -261,7 +261,7 @@ test.describe('persistence', () => {
 
 		await page.reload();
 
-		await expect(page.getByRole('heading', { name: /Your Picks \(2\/13\)/ })).toBeVisible();
+		await expect(page.getByText('2/13 picked')).toBeVisible();
 		await expect(removeButtons(page)).toHaveCount(2);
 		await expect(page.getByRole('checkbox', { name: 'Unsullied' })).not.toBeChecked();
 	});
@@ -344,52 +344,62 @@ test.describe('mobile drag handles', () => {
 
 	async function touchInput(page: Page) {
 		const session = await page.context().newCDPSession(page);
-		return async (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', y?: number) => {
+		return async (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', y?: number, x = 36) => {
 			await session.send('Input.dispatchTouchEvent', {
 				type,
-				touchPoints: y === undefined ? [] : [{ x: 36, y }]
+				touchPoints: y === undefined ? [] : [{ x, y }]
 			});
 		};
 	}
 
-	test('touch adds, ranks, cancels and returns a pick without scrolling the page', async ({ page }) => {
+	test('Browse and My picks switch panels and preserve the selection', async ({ page }) => {
+		const browse = page.getByRole('button', { name: 'Browse' });
+		const myPicks = page.getByRole('button', { name: /My picks/ });
+		const available = page.locator('[data-list="available"]');
+		const picks = page.locator('[data-list="picks"]');
+		await expect(page.getByRole('button', { name: 'Split' })).toHaveCount(0);
+		await expect(browse).toHaveAttribute('aria-pressed', 'true');
+		await expect(picks).toBeHidden();
+		await expect(available.locator('.handle').first()).toBeHidden();
+		await page.getByRole('searchbox').fill('Shrek');
+		await availableCards(page).first().tap();
+		await expect(myPicks).toHaveText('My picks (1)');
+		await myPicks.tap();
+		await expect(available).toBeHidden();
+		await expect(picks.locator('.handle')).toBeVisible();
+		await removeButtons(page).first().tap();
+		await expect(picks.getByText(/Choose 10 films/)).toBeVisible();
+		await browse.tap();
+		await expect(page.getByRole('searchbox')).toHaveValue('Shrek');
+		await expect(availableCards(page)).toHaveCount(1);
+	});
+
+	test('tablet touch can drag between columns and cancel removal', async ({ page }) => {
+		await page.setViewportSize({ width: 1024, height: 844 });
 		const touch = await touchInput(page);
-		const available = page.locator('[data-list="available"] [data-movie]');
-		const picks = page.locator('[data-list="picks"] [data-movie]');
-		const first = (await available.first().boundingBox())!;
-		const list = (await page.locator('[data-list="picks"] [data-scroll]').boundingBox())!;
-		expect(list.y + list.height).toBeLessThanOrEqual(844);
-		const start = first.y + 32;
-		await touch('touchStart', start);
-		await touch('touchMove', start + 20);
-		await touch('touchMove', list.y);
-		await touch('touchMove', list.y + 60);
+		const available = page.locator('[data-list="available"] .handle').first();
+		const picks = page.locator('[data-list="picks"]');
+		const first = (await available.boundingBox())!;
+		const list = (await picks.locator('[data-scroll]').boundingBox())!;
+		await touch('touchStart', first.y + 32, first.x + 20);
+		await touch('touchMove', list.y + 60, list.x + 20);
 		await expect(page.locator('[data-drop="empty"]')).toBeVisible();
 		await touch('touchEnd');
-		await expect(picks).toHaveCount(1);
-		await availableCards(page).first().tap();
-		await expect(picks).toHaveCount(2);
-		const order = await picksOrder(page);
-		const last = (await picks.last().boundingBox())!;
-		await touch('touchStart', last.y + 32);
-		await touch('touchMove', list.y + 12);
-		await touch('touchEnd');
-		await expect.poll(() => picksOrder(page)).toEqual(order.reverse());
-
-		await expect(picks.first()).toBeInViewport();
+		await expect(removeButtons(page)).toHaveCount(1);
 		for (const end of ['touchCancel', 'touchEnd'] as const) {
-			await touch('touchStart', list.y + 40);
-			await touch('touchMove', start);
+			await touch('touchStart', list.y + 40, list.x + 20);
+			await touch('touchMove', first.y + 32, first.x + 20);
 			await expect(page.locator('[data-drop="remove"]')).toBeVisible();
 			await touch(end);
-			await expect(picks).toHaveCount(end === 'touchCancel' ? 2 : 1);
+			await expect(removeButtons(page)).toHaveCount(end === 'touchCancel' ? 1 : 0);
 		}
 		expect(await page.evaluate(() => window.scrollY)).toBe(0);
 	});
 
 	test('holding a handle at the lower edge scrolls to the last rank', async ({ page }) => {
-		for (let i = 0; i < 8; i++) await availableCards(page).first().tap();
-		await expect(removeButtons(page)).toHaveCount(8);
+		for (let i = 0; i < 12; i++) await availableCards(page).first().tap();
+		await page.getByRole('button', { name: /My picks/ }).tap();
+		await expect(removeButtons(page)).toHaveCount(12);
 		const order = await picksOrder(page);
 		const list = page.locator('[data-list="picks"] [data-scroll]');
 		const box = (await list.boundingBox())!;
@@ -400,4 +410,24 @@ test.describe('mobile drag handles', () => {
 		await touch('touchEnd');
 		await expect.poll(() => picksOrder(page)).toEqual([...order.slice(1), order[0]]);
 	});
+});
+
+test('grid search and external badges keep the ranking and poster preference intact', async ({ page }) => {
+	await page.getByRole('button', { name: 'Shrek 5' }).click();
+	await page.getByRole('button', { name: /Grid/ }).click();
+	await page.getByRole('searchbox').fill('viqueens');
+	await expect(availableCards(page)).toHaveCount(1);
+	const mojo = page.locator('[data-list="available"]').getByRole('link', { name: 'Mojo' });
+	await expect(mojo).toHaveAttribute('href', 'https://www.boxofficemojo.com/title/tt38886307/');
+	await page.context().route('https://www.boxofficemojo.com/**', route => route.fulfill({ body: 'Mojo' }));
+	const popup = page.waitForEvent('popup');
+	await mojo.click();
+	await (await popup).close();
+	expect(await picksOrder(page)).toEqual(['Shrek 5']);
+	await availableCards(page).first().click();
+	await page.reload();
+	await expect(page.getByRole('button', { name: /Grid/ })).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('checkbox', { name: 'Unsullied' })).toBeChecked();
+	await page.getByRole('button', { name: /List/ }).click();
+	expect(await picksOrder(page)).toEqual(['Shrek 5', 'ViQueens']);
 });
